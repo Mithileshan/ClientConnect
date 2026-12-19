@@ -1,0 +1,62 @@
+{
+  "commit": "fd5f9446acb8996da7a62418586842dc0a123755",
+  "date": "2026-12-19T01:39:30.748829+00:00",
+  "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "cores": 4,
+  "ram": "MemTotal:       16365588 kB",
+  "driver": "3.10.22",
+  "containers": "[{\"ID\":\"sha256:6b035b172a479d36624b483c0450a3029a7d638c2937aea2fa6ff994c938f2bf\",\"ContainerName\":\"clientconnect-worker-1\",\"Repository\":\"clientconnect\",\"Tag\":\"local\",\"Platform\":\"linux/amd64\",\"Size\":64686217,\"Created\":\"2026-12-19T01:38:29.749518566Z\",\"LastTagTime\":\"2026-12-19T01:38:32.348654099Z\"},{\"ID\":\"sha256:6b035b172a479d36624b483c0450a3029a7d638c2937aea2fa6ff994c938f2bf\",\"ContainerName\":\"clientconnect-mock-1\",\"Repository\":\"clientconnect\",\"Tag\":\"local\",\"Platform\":\"linux/amd64\",\"Size\":64686217,\"Created\":\"2026-12-19T01:38:29.749518566Z\",\"LastTagTime\":\"2026-12-19T01:38:32.348654099Z\"},{\"ID\":\"sha256:6b035b172a479d36624b483c0450a3029a7d638c2937aea2fa6ff994c938f2bf\",\"ContainerName\":\"clientconnect-api-1\",\"Repository\":\"clientconnect\",\"Tag\":\"local\",\"Platform\":\"linux/amd64\",\"Size\":64686217,\"Created\":\"2026-12-19T01:38:29.749518566Z\",\"LastTagTime\":\"2026-12-19T01:38:32.348654099Z\"},{\"ID\":\"sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325\",\"ContainerName\":\"clientconnect-db-1\",\"Repository\":\"postgres\",\"Tag\":\"17-alpine\",\"Platform\":\"linux/amd64\",\"Size\":120156161,\"Created\":\"2026-12-16T02:25:28.29641059Z\",\"LastTagTime\":\"2026-12-19T01:38:37.583981168Z\"}]",
+  "rows": [
+    {
+      "scenario": "webhook to processed",
+      "n": 30,
+      "concurrency": 1,
+      "seconds": 5.0759,
+      "per_second": 5.91,
+      "p50_ms": 168.57,
+      "p95_ms": 171.18,
+      "success": 30,
+      "rejected": 0,
+      "errors": 0
+    },
+    {
+      "scenario": "webhook to processed",
+      "n": 30,
+      "concurrency": 1,
+      "seconds": 4.978,
+      "per_second": 6.03,
+      "p50_ms": 168.86,
+      "p95_ms": 176.19,
+      "success": 30,
+      "rejected": 0,
+      "errors": 0
+    },
+    {
+      "scenario": "webhook to processed",
+      "n": 30,
+      "concurrency": 6,
+      "seconds": 1.1237,
+      "per_second": 26.7,
+      "p50_ms": 212.64,
+      "p95_ms": 258.79,
+      "success": 30,
+      "rejected": 0,
+      "errors": 0
+    },
+    {
+      "scenario": "webhook to processed",
+      "n": 30,
+      "concurrency": 6,
+      "seconds": 1.1259,
+      "per_second": 26.64,
+      "p50_ms": 218.88,
+      "p95_ms": 260.91,
+      "success": 30,
+      "rejected": 0,
+      "errors": 0
+    }
+  ],
+  "warmup": 1,
+  "runtime": "Python 3.10.22"
+}
