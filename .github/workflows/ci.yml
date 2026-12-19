@@ -1,0 +1,31 @@
+name: Verify
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.10'
+      - run: python scripts/setup.py
+      - run: pip install -r requirements.lock
+      - run: ruff check && ruff format --check && python -m pytest --junitxml=evidence/tests.xml
+      - run: pip-audit -r requirements.lock --no-deps --disable-pip -o evidence/audit.txt
+        continue-on-error: true
+      - run: docker compose build
+      - run: docker compose up --wait --wait-timeout 180
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m benchmarks.run
+      - if: failure()
+        run: docker compose ps -a
+      - if: always()
+        run: docker compose down --volumes
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: evidence
+          path: evidence/

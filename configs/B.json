@@ -1,0 +1,35 @@
+{
+  "name": "Feed B",
+  "profile": {
+    "endpoint": "/data/B",
+    "client": "B",
+    "auth": "header",
+    "headers": {
+      "X-Region": "B"
+    }
+  },
+  "mapping": {
+    "fields": {
+      "kind": {
+        "default": "ticket"
+      },
+      "customer_id": {
+        "source": "clientId"
+      },
+      "ticket_id": {
+        "source": "number",
+        "transform": "integer"
+      },
+      "title": {
+        "source": "subject"
+      },
+      "status": {
+        "default": "open"
+      },
+      "updated": {
+        "source": "updated",
+        "transform": "timestamp"
+      }
+    }
+  }
+}

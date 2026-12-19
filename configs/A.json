@@ -1,0 +1,34 @@
+{
+  "name": "Feed A",
+  "profile": {
+    "endpoint": "/data/A",
+    "client": "A",
+    "auth": "oauth",
+    "headers": {
+      "X-Region": "A"
+    }
+  },
+  "mapping": {
+    "fields": {
+      "kind": {
+        "default": "customer"
+      },
+      "customer_id": {
+        "source": "customer_id"
+      },
+      "title": {
+        "source": "name"
+      },
+      "status": {
+        "source": "state",
+        "values": {
+          "ACTIVE": "open"
+        }
+      },
+      "updated": {
+        "source": "updated",
+        "transform": "timestamp"
+      }
+    }
+  }
+}

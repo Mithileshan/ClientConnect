@@ -1,0 +1,31 @@
+{
+  "name": "Feed C",
+  "profile": {
+    "endpoint": "/data/C",
+    "client": "C",
+    "auth": "basic",
+    "headers": {
+      "X-Region": "C"
+    }
+  },
+  "mapping": {
+    "fields": {
+      "kind": {
+        "default": "customer"
+      },
+      "customer_id": {
+        "source": "account.reference"
+      },
+      "title": {
+        "source": "account.label"
+      },
+      "status": {
+        "default": "open"
+      },
+      "updated": {
+        "source": "updated",
+        "transform": "timestamp"
+      }
+    }
+  }
+}

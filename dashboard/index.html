@@ -1,0 +1,42 @@
+<!doctype html><meta charset=utf-8><title>ClientConnect | Operations</title><style>*{box-sizing:border-box}body{background:#eff4f7;color:#17324a;font:16px/1.55 system-ui;margin:0 auto;max-width:1250px;padding:36px}h1{font-size:34px;letter-spacing:-1px;margin:0}header{background:#102f46;color:white;padding:30px;border-radius:16px;border-bottom:5px solid #19b394}small{letter-spacing:2px;text-transform:uppercase;color:#75e8cc}main{display:grid;grid-template-columns:1fr 1fr;gap:20px}section{background:white;padding:24px;border:1px solid #dce6eb;border-radius:14px;min-width:0;margin-top:18px}button,input,textarea,select{padding:11px 15px;font:inherit;border:1px solid #bfced8;border-radius:7px;margin:4px}button{cursor:pointer;background:#116960;color:white;border:none;font-weight:600}textarea,pre{width:100%;font:14px/1.6 monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f7fa;padding:15px}h2{font-size:19px;margin:0 0 12px}article{border-top:1px solid #dde7ef;padding:12px 0}output{color:#ac481c;font-weight:bold}b{color:#08705b}a{color:#245ab3}</style>
+<header><small>Integration operations</small><h1>ClientConnect</h1></header>
+<section><input type=password placeholder="Access token" id=token><button id=load>Connect</button><select id=customers></select><select id=feeds></select><button id=sync>Sync now</button><output id=message></output></section>
+<main><section><h2>Profile & mapping</h2><pre id=rules></pre></section>
+<section><h2>Payload preview</h2><textarea id=payload rows=6>{"customer_id":87,"name":"Atlas","state":"ACTIVE","updated":"2026-04-02T12:00:00Z"}</textarea><button id=preview>Dry run</button><pre id=result></pre></section></main>
+<section><h2>Sync history</h2><div id=runs></div></section><section><h2>Webhook inbox</h2><button id=refresh>Refresh</button><div id=events></div><pre id=detail></pre></section>
+<script>
+const $=s=>document.getElementById(s)
+let key='',base=''
+async function api(path,body){
+ const r=await fetch('/api/v1'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body)})
+ if(!r.ok){$('message').textContent='Request failed '+r.status;throw Error(r.status)}
+ $('message').textContent='';return r.json()
+}
+function options(id,rows){$(id).replaceChildren(...rows.map(r=>new Option(r.name+(r.active?' · active':' · paused')+(r.failures?' · '+r.failures+' failed':''),r.id)))}
+$('load').onclick=async()=>{key=$('token').value;$('token').value=''; options('customers',await api('/customers'));await change()}
+async function change(){options('feeds',await api('/customers/'+$('customers').value+'/integrations'));await show()}
+$('customers').onchange=change
+$('feeds').onchange=show
+const pretty=x=>JSON.stringify(x,null,2)
+async function show(){
+ base='/integrations/'+$('feeds').value
+ $('result').textContent=$('detail').textContent=''
+ const m=(await api(base+'/mappings'))[0],p=(await api(base+'/profiles'))[0]
+ $('rules').textContent=p.config.endpoint+' · '+(p.config.auth||'oauth')+' · mapping v'+m.version+'\n'+Object.entries(m.rules.fields).map(([k,r])=>k+'   ←   '+(r.source||'default '+r.default)).join('\n')
+ await historyView()
+}
+async function historyView(){
+ for(const id of ['runs','events']){
+ $(id).replaceChildren()
+ for(const row of await api(base+'/'+id+'?limit=6')){
+ let a=document.createElement('article')
+ a.textContent=row.created.slice(0,19)+' UTC   /   v'+row.version+'   /   '+(row.status||row.succeeded+' succeeded · '+row.failed+' failed')+'  '+(row.error||'')
+ if(id==='events'){
+ for(const label of row.status==='failed'?['Inspect','Retry']:['Inspect']){
+ let b=document.createElement('button');b.textContent=label;b.onclick=async()=>{if(label==='Retry'){await api('/events/'+row.id+'/retry',{});await historyView()}else $('detail').textContent=pretty((await api('/events/'+row.id)).attempts.map(x=>[x.version,x.status,x.error]))};a.append(b)}}
+ $(id).append(a)
+ }}}
+$('refresh').onclick=historyView
+$('sync').onclick=async()=>{await api(base+'/sync',{});await historyView()}
+$('preview').onclick=async()=>{try{$('result').textContent=pretty(await api(base+'/dry-run',{payload:JSON.parse($('payload').value)}))}catch{$('message').textContent='Check payload and access'}}
+</script>
