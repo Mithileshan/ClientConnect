@@ -25,6 +25,7 @@ jobs:
       - run: ruff check && ruff format --check && python -m pytest --junitxml=evidence/tests.xml
       - run: docker compose build
       - run: docker compose up --wait --wait-timeout 180
+      - run: python -m pytest -q tests/compose_checks.py --junitxml=evidence/worker.xml
       - run: python -m playwright install --with-deps chromium
       - run: python -m benchmarks.run
       - if: failure()

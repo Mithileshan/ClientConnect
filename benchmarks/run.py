@@ -30,6 +30,11 @@ def main():
         config = json.loads(Path("configs/" + name + ".json").read_text())
         entry = post("customers/" + customer["id"] + "/integrations", config)
         path = "integrations/" + entry["id"]
+        assert post(path + "/check-auth", {}) == {
+            "authenticated": True,
+            "method": config["profile"]["auth"],
+        }
+        assert get(path + "/records") == []
         assert post(path + "/sync", {})["succeeded"] == 2
         assert (
             len(get(path + "/records")) == 2
@@ -86,6 +91,8 @@ def main():
     post(path + "/mappings", config["mapping"])
     post(event + "/retry", {})
     wait(lambda: get(event)["status"] == "processed")
+    assert deliver("recovery").json()["id"] == e["id"]
+    assert api.post(event + "/retry").status_code == 409
     assert len(get(event)["attempts"]) == 2 and len(get(path + "/records")) == 3
 
     def browser(p, shot):

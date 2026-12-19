@@ -54,3 +54,7 @@ Use loopback for this demo. A tenant token grants mapping and replay rights acro
 ## Measured results
 
 Four unit tests and the Compose acceptance scenario passed. At six concurrent clients the worker processed 60 of 60 measured webhooks across two runs at 26.6–26.7 events/s. End-to-end p95 was 259–261 ms including polling.
+
+## Connector verification
+
+Use POST /api/v1/integrations/{id}/check-auth as administrator for an uncached authentication and first-page access check. It contacts the configured upstream without importing records. The mapping dry run remains offline. Retry timing and quarantine are described in [operations](docs/operations.md). On a disposable Compose stack run python -m pytest tests/compose_checks.py before the benchmark. Terraform prepares ECS services against existing dependencies. No AWS resources were provisioned.

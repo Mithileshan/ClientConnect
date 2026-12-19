@@ -1,5 +1,7 @@
 import json
 
+from sqlalchemy.exc import DataError, IntegrityError
+
 from .db import first, rows
 from .mapping import Rules, transform
 
@@ -26,16 +28,30 @@ def process(c):
         c,
         """select e.*,m.rules from events e join mappings m using(integration,version)
  join integrations i on i.id=e.integration join customers a on a.id=i.customer
- where e.status='queued' and a.active order by e.created limit 1 for update of e skip locked""",
+ where e.status='queued' and a.active and e.due<=clock_timestamp() order by e.due,e.created limit 1 for update of e skip locked""",
     )
     if not e:
         return False
-    error = apply(c, e["integration"], e["payload"], e["rules"])
-    params = dict(
-        id=e["id"], s="failed" if error else "processed", err=error, v=e["version"]
-    )
+    count = e["tries"] + 1
+    try:
+        # A failed SQL statement must not abort the transaction that journals the failure.
+        with c.begin_nested():
+            error = apply(c, e["integration"], e["payload"], e["rules"])
+        status = "failed" if error else "processed"
+    except (DataError, IntegrityError):
+        error, status = "invalid record", "failed"
+    except Exception:
+        # Unknown exceptions get a bounded retry budget. Never store raw customer data.
+        status = "queued" if count < 4 else "failed"
+        error = "processing exception"
+    params = dict(id=e["id"], s=status, err=error, v=e["version"])
+    delay = 2 ** (count - 1) if status == "queued" else 0
     rows(
-        c, "update events set status=:s,error=:err where id=:id returning id", **params
+        c,
+        """update events set status=:s,error=:err,tries=tries+1,
+        due=clock_timestamp()+:delay * interval '1 second' where id=:id returning id""",
+        delay=delay,
+        **params,
     )
     rows(
         c,

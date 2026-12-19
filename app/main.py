@@ -305,6 +305,19 @@ def preview(body: Preview, r=Scoped, c=D):
     )
 
 
+@app.post(ix + "/check-auth")
+def check_auth(r=Scoped, c=D, t=S):
+    """Exercise configured credentials without importing records or returning data."""
+    check(None, t)
+    profile = Profile.model_validate(latest(c, "profiles", r["id"])["config"])
+    try:
+        # Fresh adapter bypasses cached tokens. Only trusted stored endpoints are eligible.
+        Rest(gateway.client).page(profile, 1)
+    except (Upstream, ValueError, KeyError, TypeError):
+        return JSONResponse({"detail": "Upstream check failed"}, 502)
+    return {"authenticated": True, "method": profile.auth}
+
+
 @app.post(ix + "/sync")
 def sync(req: Request, r=Scoped, c=D):
     i = r["id"]
@@ -391,7 +404,7 @@ async def receive(
 def inspect(event: UUID, c=D, t=S):
     e = first(
         c,
-        "select id,integration,external,correlation,created,version,status,error from events where id=:e",
+        "select id,integration,external,correlation,created,version,status,error,tries,due from events where id=:e",
         e=event,
     ) or deny(404)
     integration(e["integration"], c, t)
@@ -411,7 +424,7 @@ def retry(event: UUID, req: Request, c=D, t=S):
     audit(c, req, r["customer"], event, "retry")
     return first(
         c,
-        "update events set status='queued',error=null,version=:v where id=:e and status='failed' returning id,status",
+        "update events set status='queued',error=null,tries=0,due=clock_timestamp(),version=:v where id=:e and status='failed' returning id,status",
         e=event,
         v=latest(c, "mappings", i)["version"],
     ) or deny(409)
