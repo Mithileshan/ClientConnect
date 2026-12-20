@@ -335,8 +335,12 @@ def sync_context(i: UUID, key=Depends(bearer)):
         owner = integration(i, c, tenant)
         mapping = latest(c, "mappings", i)
         profile = Profile.model_validate(latest(c, "profiles", i)["config"])
-        return {"id": owner["id"], "customer": owner["customer"],
-                "mapping": mapping, "profile": profile}
+        return {
+            "id": owner["id"],
+            "customer": owner["customer"],
+            "mapping": mapping,
+            "profile": profile,
+        }
 
 
 @app.post(ix + "/sync")
