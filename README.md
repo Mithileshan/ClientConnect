@@ -53,7 +53,7 @@ Use loopback for this demo. A tenant token grants mapping and replay rights acro
 
 ## Measured results
 
-Four unit tests and the Compose acceptance scenario passed. At six concurrent clients the worker processed 60 of 60 measured webhooks across two runs at 26.6–26.7 events/s. End-to-end p95 was 259–261 ms including polling.
+Four unit tests and the Compose acceptance scenario passed. At six concurrent clients the worker processed 60 of 60 measured webhooks across two runs at 27.5–28.4 events/s. End-to-end p95 was 234–249 ms including polling (final run at `dc55bcb`).
 
 ## Connector verification
 
