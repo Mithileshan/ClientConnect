@@ -12,7 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.security import HTTPBearer
 from pydantic import BaseModel, Field
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError
 
 from .adapter import Profile, Rest, Upstream
 from .db import engine, first, latest, rows
@@ -318,17 +318,50 @@ def check_auth(r=Scoped, c=D, t=S):
     return {"authenticated": True, "method": profile.auth}
 
 
+def sync_context(i: UUID, key=Depends(bearer)):
+    """Authenticate and pin mapping/profile versions in a short transaction only."""
+    with engine.begin() as c:
+        if secrets.compare_digest(key.credentials.encode(), admin.encode()):
+            tenant = None
+        else:
+            account = first(
+                c,
+                "select id from customers where active and key_hash=:k",
+                k=digest(key.credentials),
+            )
+            if not account:
+                deny()
+            tenant = account["id"]
+        owner = integration(i, c, tenant)
+        mapping = latest(c, "mappings", i)
+        profile = Profile.model_validate(latest(c, "profiles", i)["config"])
+        return {"id": owner["id"], "customer": owner["customer"],
+                "mapping": mapping, "profile": profile}
+
+
 @app.post(ix + "/sync")
-def sync(req: Request, r=Scoped, c=D):
-    i = r["id"]
-    m = latest(c, "mappings", i)
+def sync(req: Request, ctx=Depends(sync_context)):
+    i = ctx["id"]
+    m = ctx["mapping"]
+    profile = ctx["profile"]
     good = bad = 0
     error = None
     try:
-        for data in gateway.pages(
-            Profile.model_validate(latest(c, "profiles", i)["config"])
-        ):
-            problem = apply(c, i, data, m["rules"])
+        # Upstream HTTP pagination runs outside any database transaction.
+        for data in gateway.pages(profile):
+            try:
+                # Each row commits in its own short transaction/savepoint so one
+                # malformed record cannot abort the page or hold locks over HTTP.
+                with engine.begin() as c:
+                    problem = apply(c, i, data, m["rules"])
+            except (DataError, IntegrityError):
+                bad += 1
+                error = "invalid record"
+                continue
+            except (ValueError, KeyError, TypeError):
+                bad += 1
+                error = "invalid upstream"
+                continue
             if problem:
                 bad += 1
                 error = problem
@@ -337,20 +370,18 @@ def sync(req: Request, r=Scoped, c=D):
     except Upstream as e:
         error = str(e)
         bad += 1
-    except (ValueError, KeyError, TypeError):
-        error = "invalid upstream"
-        bad += 1
-    audit(c, req, r["customer"], i, "sync")
-    return first(
-        c,
-        "insert into runs(integration,version,correlation,succeeded,failed,error) values(:i,:v,:cid,:g,:b,:e) returning *",
-        i=i,
-        v=m["version"],
-        cid=req.state.cid,
-        g=good,
-        b=bad,
-        e=error,
-    )
+    with engine.begin() as c:
+        audit(c, req, ctx["customer"], i, "sync")
+        return first(
+            c,
+            "insert into runs(integration,version,correlation,succeeded,failed,error) values(:i,:v,:cid,:g,:b,:e) returning *",
+            i=i,
+            v=m["version"],
+            cid=req.state.cid,
+            g=good,
+            b=bad,
+            e=error,
+        )
 
 
 @app.post(v + "/webhooks/{i}", status_code=202)
